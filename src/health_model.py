@@ -92,7 +92,7 @@ def present_snapshot(path, *, now=None, max_age=MAX_AGE, excluded_ids=()):
     if len(problems)>5:detail+=' · ещё '+str(len(problems)-5)
     return {'status':status,'label':label,'style':CLASSES[status],'checks':checks,
             'events':[e for e in reversed(snapshot.get('events',[])) if e['id'] not in excluded_ids],
-            'generated_at':snapshot['generated_at'], 'age_seconds':max(0,round(now-snapshot['generated_at'])),
+            'boot_id':snapshot.get('boot_id'),'generated_at':snapshot['generated_at'], 'age_seconds':max(0,round(now-snapshot['generated_at'])),
             'interval_seconds':snapshot.get('interval_seconds',30),'problems':problems,
             'detail':detail or 'Состояние по настроенным проверкам.'}
 

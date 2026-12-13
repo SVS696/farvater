@@ -1,0 +1,108 @@
+{% with form=inspector.form, result=inspector.answer %}
+<section class="route-inspector" id="route-inspector" aria-labelledby="inspector-title">
+  <div class="inspector-head">
+    <h2 id="inspector-title">Почему запрос идёт этим путём?</h2>
+    <span>{{ 'За пределами панели' if inspector.external else 'Расчёт по черновику' }}</span>
+  </div>
+  <form class="inspector-form" id="inspect-form" action="{{ url_for('page',name=name,_anchor='route-inspector') }}" method="get">
+    <label>Откуда запрос
+      <select name="via">
+        <option value="home">Через Фарватер</option>
+        <option value="external_tt"{% if form.via=='external_tt' %} selected{% endif %}>Прямой TrustTunnel вне Фарватера</option>
+      </select>
+    </label>
+    <label>Домен или IP назначения
+      <input name="domain" value="{{ form.domain }}" placeholder="Имя сайта, IPv4 или IPv6" required maxlength="253" autocapitalize="off" spellcheck="false">
+    </label>
+    <button class="primary" type="submit">Объяснить путь</button>
+    <details{% if inspector.error or form.source or form.network or form.port or form.query_type=='AAAA' %} open{% endif %}>
+      <summary>IP источника, протокол, порт и тип DNS-запроса</summary>
+      <div class="inspector-options">
+        <label>IP устройства<input name="source" placeholder="Необязательно" value="{{ form.source }}" maxlength="45" autocapitalize="off" spellcheck="false"></label>
+        <label>Протокол<select name="network">
+          <option value="">Не указан</option>
+          {% for item in ['tcp','udp'] %}<option value="{{ item }}"{% if form.network==item %} selected{% endif %}>{{ item|upper }}</option>{% endfor %}
+        </select></label>
+        <label>Порт назначения<input name="port" type="number" inputmode="numeric" min="1" max="65535" placeholder="Например, 443" value="{{ form.port }}"></label>
+        <label>Тип DNS-запроса<select name="query_type">
+          {% for item in ['A','AAAA'] %}<option{% if form.query_type==item %} selected{% endif %}>{{ item }}</option>{% endfor %}
+        </select></label>
+      </div>
+      <p>Укажите адрес устройства, который видит Фарватер. Чтобы проверить маршрут к готовому IP, введите его вместо домена. Тогда DNS не участвует.</p>
+    </details>
+  </form>
+  {% if inspector.error %}
+    <p class="route-foot ri-error" role="alert">{{ inspector.error }}</p>
+  {% elif inspector.external %}
+    <div class="route-foot">
+      <strong>Прямой TrustTunnel · вне Фарватера</strong>
+      <p>При таком подключении запрос к {{ inspector.destination }} обходит домашнюю политику. Панель не видит выбор выхода и DNS клиента. Проверьте профиль и соединение на самом устройстве.</p>
+    </div>
+  {% elif result %}
+    <div class="route-ribbon">
+      <div class="route-stop"><span>01 / Источник</span>
+        <strong>{{ form.source or 'Через Фарватер' }}</strong>
+        <small>{{ inspector.destination }} · {{ form.network|upper if form.network else 'протокол не указан' }} · порт {{ form.port or 'не указан' }}</small>
+      </div>
+      <div class="route-stop"><span>02 / Правило</span>
+        <strong>{{ result.name }}</strong>
+        <small>{{ 'Совпало правило №' ~ result.order if result.matched else 'Используется правило по умолчанию' }}</small>
+      </div>
+      <div class="route-stop"><span>03 / Выход</span>
+        <strong>{{ 'Доступ запрещён' if inspector.blocked else policy.exits.get(result.exit,{}).get('name',result.exit) }}</strong>
+        <small>{{ 'Ограничение правила' if inspector.blocked else 'По черновику' }}</small>
+      </div>
+      <div class="route-stop"><span>04 / DNS</span>
+        {% if inspector.is_ip %}<strong>Не требуется</strong><small>Назначение уже задано IP</small>
+        {% elif result.dns=='blocked' %}<strong>Запрещён правилом</strong>
+        {% else %}
+          <strong>{{ inspector.dns_response or policy.dns.get(result.dns,{}).get('name',result.dns) }}</strong>
+          <small>{{ form.query_type }} · {{ inspector.dns_rule }}</small>
+        {% endif %}
+      </div>
+    </div>
+    <div class="route-foot">
+      {% if inspector.blocked %}<strong class="ri-error">Черновик запрещает соединение.</strong>{% endif %}
+      {% if inspector.dns_response %}
+        <strong class="ri-warning">Для {{ form.query_type }} правило задаёт {{ inspector.dns_response }}. По такому ответу клиент не получит адрес.</strong>
+      {% endif %}
+      {% set live=inspector.get('confirmed') %}
+      {% if live and live.answer and not live.comparison %}
+        <div class="compared-route">
+          <strong>Действующая политика · {{ live.answer.name }}</strong>
+          {% if live.blocked %}<span>Соединение запрещено правилом</span>
+          {% elif live.dns_response %}<span>DNS: {{ live.dns_response }}</span>
+          {% elif live.active %}<span>Выход: {{ policy.exits[live.active.exit].name }} · DNS: {{ policy.dns[live.active.dns].name if live.active.dns else 'не требуется' }}</span>
+          {% endif %}
+          <small>Выбор ядра на {{ routing.observed_at|utc_time }}. Цепочка выше показывает черновик.</small>
+        </div>
+      {% elif inspector.comparison %}
+        <p>{{ inspector.comparison }} По черновику нельзя подтвердить действующий путь.</p>
+      {% elif inspector.active %}
+        <p><strong>С учётом выбора ядра:</strong> {{ policy.exits[inspector.active.exit].name }}
+          {% if inspector.active.dns %} · DNS: {{ policy.dns[inspector.active.dns].name }}{% endif %}
+          {% if routing.observed_at %} · {{ routing.observed_at|utc_time }}{% endif %}</p>
+      {% endif %}
+      <p>Это расчёт по правилам. Панель не отправляла запрос и не проверяла доступность сайта.</p>
+      <details>
+        <summary>Разобрать решение</summary>
+        <p>Выход определяет первое подходящее правило маршрутизации. Без совпадения действует последний маршрут.</p>
+        {% if not inspector.is_ip and result.dns!='blocked' %}
+          <p>DNS выбирает первое совпадение по имени и источнику. Протокол и порт соединения на этот выбор не влияют. Ответ DNS и фильтрация на сервере могут отличаться от расчёта.</p>
+        {% endif %}
+        <div class="actions">
+          <a href="{{ url_for('rule_form',identifier=inspector.route_id) if inspector.route_id else url_for('default_rule_form') }}">Открыть правило маршрута</a>
+          {% if inspector.dns_id and inspector.dns_id!=inspector.route_id and result.dns!='blocked' %}<a href="{{ url_for('rule_form',identifier=inspector.dns_id) }}">Открыть правило DNS</a>{% endif %}
+          <a href="{{ url_for('page',name='changes') }}">Сверить изменения</a>
+          <a href="{{ url_for('routing_history') }}">Журнал переключений</a>
+        </div>
+      </details>
+    </div>
+  {% else %}
+    <p class="route-foot">Укажите назначение. Панель рассчитает выход и DNS без отправки запроса и без изменения сети.</p>
+  {% endif %}
+  {% if not inspector.external and issues|default([])|selectattr('severity','equalto','error')|list %}
+    <p class="route-foot ri-error">В черновике есть ошибки. <a href="{{ url_for('page',name='changes') }}">Проверьте их перед применением.</a></p>
+  {% endif %}
+</section>
+{% endwith %}

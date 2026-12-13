@@ -3,7 +3,7 @@
   "routes": [
     {
       "source": "src/web.py",
-      "line": 156,
+      "line": 179,
       "route": "/login",
       "method": "ROUTE",
       "handler": "login",
@@ -14,7 +14,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 183,
+      "line": 206,
       "route": "/logout",
       "method": "POST",
       "handler": "logout",
@@ -25,7 +25,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 187,
+      "line": 210,
       "route": "/",
       "method": "GET",
       "handler": "index",
@@ -36,7 +36,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 190,
+      "line": 213,
       "route": "/<name>",
       "method": "GET",
       "handler": "page",
@@ -47,7 +47,18 @@
     },
     {
       "source": "src/web.py",
-      "line": 256,
+      "line": 310,
+      "route": "/ui/operation",
+      "method": "GET",
+      "handler": "ui_operation",
+      "documentation": "panel-rules-dns.md",
+      "verified": true,
+      "action_branches": [],
+      "verification": "Authenticated status read only. See the panel settings and apply guidance. Runtime acceptance is separate."
+    },
+    {
+      "source": "src/web.py",
+      "line": 321,
       "route": "/server/access",
       "method": "GET",
       "handler": "server_access",
@@ -58,7 +69,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 268,
+      "line": 333,
       "route": "/server/access",
       "method": "POST",
       "handler": "server_access_save",
@@ -69,7 +80,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 279,
+      "line": 344,
       "route": "/backups/create",
       "method": "POST",
       "handler": "backup_create",
@@ -80,7 +91,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 290,
+      "line": 355,
       "route": "/backups/upload",
       "method": "POST",
       "handler": "backup_upload",
@@ -91,7 +102,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 328,
+      "line": 393,
       "route": "/backups/<value>/download",
       "method": "POST",
       "handler": "backup_download",
@@ -102,7 +113,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 343,
+      "line": 408,
       "route": "/backups/<value>/delete",
       "method": "POST",
       "handler": "backup_delete",
@@ -113,7 +124,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 352,
+      "line": 417,
       "route": "/configuration",
       "method": "GET",
       "handler": "policy_configuration",
@@ -124,7 +135,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 357,
+      "line": 422,
       "route": "/configuration/export",
       "method": "POST",
       "handler": "policy_export",
@@ -135,7 +146,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 364,
+      "line": 429,
       "route": "/configuration/import",
       "method": "POST",
       "handler": "policy_import",
@@ -146,7 +157,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 381,
+      "line": 446,
       "route": "/configuration/confirm",
       "method": "POST",
       "handler": "policy_import_confirm",
@@ -157,7 +168,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 397,
+      "line": 462,
       "route": "/configuration/<group>/<identifier>/delete",
       "method": "GET",
       "handler": "entity_delete_preview",
@@ -168,7 +179,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 406,
+      "line": 471,
       "route": "/configuration/<group>/<identifier>/delete",
       "method": "POST",
       "handler": "entity_delete",
@@ -179,7 +190,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 417,
+      "line": 482,
       "route": "/lan/save",
       "method": "POST",
       "handler": "lan_save",
@@ -190,7 +201,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 433,
+      "line": 498,
       "route": "/vpn-ingress/save",
       "method": "POST",
       "handler": "vpn_ingress_save",
@@ -201,7 +212,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 459,
+      "line": 524,
       "route": "/filtering/save",
       "method": "POST",
       "handler": "filtering_save",
@@ -212,7 +223,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 504,
+      "line": 568,
       "route": "/health/settings",
       "method": "GET",
       "handler": "monitor_settings",
@@ -223,7 +234,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 504,
+      "line": 569,
       "route": "/health/settings/<identifier>",
       "method": "GET",
       "handler": "monitor_settings",
@@ -234,7 +245,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 513,
+      "line": 578,
       "route": "/health/dashboard",
       "method": "POST",
       "handler": "monitor_dashboard",
@@ -245,7 +256,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 526,
+      "line": 591,
       "route": "/health/settings/new",
       "method": "GET",
       "handler": "monitor_new",
@@ -256,7 +267,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 539,
+      "line": 604,
       "route": "/health/settings/new",
       "method": "POST",
       "handler": "monitor_add",
@@ -267,7 +278,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 554,
+      "line": 619,
       "route": "/health/settings/<identifier>/remove",
       "method": "POST",
       "handler": "monitor_remove",
@@ -278,7 +289,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 567,
+      "line": 632,
       "route": "/health/settings/<identifier>",
       "method": "POST",
       "handler": "monitor_save",
@@ -289,7 +300,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 589,
+      "line": 654,
       "route": "/health/switches",
       "method": "GET",
       "handler": "routing_history",
@@ -300,7 +311,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 601,
+      "line": 665,
       "route": "/failover/control",
       "method": "POST",
       "handler": "routing_save",
@@ -311,7 +322,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 616,
+      "line": 680,
       "route": "/failover/probes",
       "method": "POST",
       "handler": "probe_save",
@@ -322,7 +333,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 632,
+      "line": 696,
       "route": "/candidate/<action>",
       "method": "POST",
       "handler": "candidate_action",
@@ -337,7 +348,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 664,
+      "line": 728,
       "route": "/rules/default",
       "method": "GET",
       "handler": "default_rule_form",
@@ -348,7 +359,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 673,
+      "line": 736,
       "route": "/rules/new",
       "method": "GET",
       "handler": "rule_form",
@@ -359,7 +370,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 673,
+      "line": 737,
       "route": "/rules/<identifier>/edit",
       "method": "GET",
       "handler": "rule_form",
@@ -370,7 +381,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 681,
+      "line": 745,
       "route": "/rules/save",
       "method": "POST",
       "handler": "rule_save",
@@ -381,7 +392,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 722,
+      "line": 786,
       "route": "/rules/reorder",
       "method": "POST",
       "handler": "rule_reorder",
@@ -392,7 +403,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 733,
+      "line": 797,
       "route": "/rules/<identifier>/move",
       "method": "POST",
       "handler": "rule_move",
@@ -403,7 +414,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 746,
+      "line": 810,
       "route": "/rules/<identifier>/delete",
       "method": "POST",
       "handler": "rule_delete",
@@ -414,7 +425,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 757,
+      "line": 821,
       "route": "/failover/timing",
       "method": "POST",
       "handler": "failover_timing",
@@ -425,7 +436,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 772,
+      "line": 836,
       "route": "/failover/save",
       "method": "POST",
       "handler": "failover_save",
@@ -436,7 +447,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 783,
+      "line": 846,
       "route": "/dns/new",
       "method": "GET",
       "handler": "dns_form",
@@ -447,7 +458,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 783,
+      "line": 847,
       "route": "/dns/<identifier>/edit",
       "method": "GET",
       "handler": "dns_form",
@@ -458,7 +469,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 797,
+      "line": 861,
       "route": "/dns/<identifier>/hosts-export",
       "method": "POST",
       "handler": "dns_hosts_export",
@@ -469,7 +480,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 806,
+      "line": 870,
       "route": "/dns/save",
       "method": "POST",
       "handler": "dns_save",
@@ -480,7 +491,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 817,
+      "line": 881,
       "route": "/connections/new",
       "method": "GET",
       "handler": "connection_new",
@@ -491,7 +502,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 829,
+      "line": 892,
       "route": "/tunnels/new",
       "method": "GET",
       "handler": "tunnel_form",
@@ -502,7 +513,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 829,
+      "line": 893,
       "route": "/tunnels/<identifier>/edit",
       "method": "GET",
       "handler": "tunnel_form",
@@ -513,7 +524,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 881,
+      "line": 945,
       "route": "/trusttunnel-new",
       "method": "GET",
       "handler": "trusttunnel_new",
@@ -524,7 +535,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 894,
+      "line": 957,
       "route": "/trusttunnel-create",
       "method": "POST",
       "handler": "trusttunnel_create",
@@ -535,7 +546,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 894,
+      "line": 958,
       "route": "/trusttunnel-complete/<identifier>",
       "method": "POST",
       "handler": "trusttunnel_create",
@@ -546,7 +557,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 926,
+      "line": 990,
       "route": "/trusttunnel/<identifier>/<action>",
       "method": "POST",
       "handler": "trusttunnel_action",
@@ -570,7 +581,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 976,
+      "line": 1040,
       "route": "/openconnect/<identifier>/<action>",
       "method": "POST",
       "handler": "openconnect_action",
@@ -594,7 +605,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1028,
+      "line": 1092,
       "route": "/openvpn-new",
       "method": "GET",
       "handler": "openvpn_new",
@@ -605,7 +616,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1035,
+      "line": 1099,
       "route": "/openvpn/<action>",
       "method": "POST",
       "handler": "openvpn_action",
@@ -620,7 +631,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1077,
+      "line": 1141,
       "route": "/shadowsocks-import",
       "method": "GET",
       "handler": "shadowsocks_import_form",
@@ -631,7 +642,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1082,
+      "line": 1146,
       "route": "/shadowsocks-import",
       "method": "POST",
       "handler": "shadowsocks_import",
@@ -642,7 +653,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1102,
+      "line": 1166,
       "route": "/tunnels/<identifier>/export-ss",
       "method": "POST",
       "handler": "shadowsocks_export",
@@ -653,7 +664,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1115,
+      "line": 1179,
       "route": "/vless-import",
       "method": "POST",
       "handler": "vless_import",
@@ -664,7 +675,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1135,
+      "line": 1199,
       "route": "/tunnels/<identifier>/export-vless",
       "method": "POST",
       "handler": "vless_export",
@@ -675,7 +686,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1148,
+      "line": 1212,
       "route": "/connections/import-native",
       "method": "POST",
       "handler": "outbound_import_native",
@@ -686,7 +697,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1171,
+      "line": 1235,
       "route": "/openconnect-import",
       "method": "POST",
       "handler": "embedded_openconnect_import",
@@ -697,7 +708,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1198,
+      "line": 1262,
       "route": "/tunnels/<identifier>/export-native",
       "method": "POST",
       "handler": "outbound_export_native",
@@ -708,7 +719,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1215,
+      "line": 1279,
       "route": "/tunnels/save",
       "method": "POST",
       "handler": "tunnel_save",
@@ -719,7 +730,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1228,
+      "line": 1292,
       "route": "/devices/trusttunnel",
       "method": "GET",
       "handler": "tt_clients_page",
@@ -730,7 +741,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1237,
+      "line": 1301,
       "route": "/devices/trusttunnel/<server_id>/<action>",
       "method": "POST",
       "handler": "tt_clients_action",
@@ -748,7 +759,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1274,
+      "line": 1338,
       "route": "/devices",
       "method": "GET",
       "handler": "clients_page",
@@ -759,7 +770,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1283,
+      "line": 1347,
       "route": "/devices/add",
       "method": "POST",
       "handler": "clients_add",
@@ -770,7 +781,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1293,
+      "line": 1357,
       "route": "/devices/<client_id>/<action>",
       "method": "POST",
       "handler": "clients_toggle",
@@ -784,7 +795,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1303,
+      "line": 1367,
       "route": "/devices/finish",
       "method": "POST",
       "handler": "clients_finish",
@@ -795,7 +806,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1312,
+      "line": 1376,
       "route": "/devices/settings",
       "method": "POST",
       "handler": "clients_settings",
@@ -806,7 +817,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1321,
+      "line": 1385,
       "route": "/devices/<client_id>/rename",
       "method": "POST",
       "handler": "clients_rename",
@@ -817,7 +828,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1329,
+      "line": 1393,
       "route": "/devices/<client_id>/import",
       "method": "POST",
       "handler": "clients_import",
@@ -828,7 +839,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1343,
+      "line": 1407,
       "route": "/devices/<client_id>/export",
       "method": "POST",
       "handler": "clients_export",
@@ -839,7 +850,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1362,
+      "line": 1426,
       "route": "/amnezia-new",
       "method": "GET",
       "handler": "amnezia_new",
@@ -850,7 +861,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1367,
+      "line": 1431,
       "route": "/amnezia/create",
       "method": "POST",
       "handler": "amnezia_create",
@@ -861,7 +872,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1390,
+      "line": 1454,
       "route": "/amnezia/<profile>/register",
       "method": "POST",
       "handler": "amnezia_register",
@@ -872,7 +883,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1414,
+      "line": 1478,
       "route": "/wireguard-new",
       "method": "GET",
       "handler": "wireguard_new",
@@ -883,7 +894,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1418,
+      "line": 1482,
       "route": "/wireguard/create",
       "method": "POST",
       "handler": "wireguard_create",
@@ -894,7 +905,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1435,
+      "line": 1496,
       "route": "/amnezia",
       "method": "GET",
       "handler": "wireguard_page",
@@ -905,7 +916,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1435,
+      "line": 1497,
       "route": "/amnezia/<profile>",
       "method": "GET",
       "handler": "wireguard_page",
@@ -916,7 +927,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1435,
+      "line": 1498,
       "route": "/wireguard",
       "method": "GET",
       "handler": "wireguard_page",
@@ -927,7 +938,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1435,
+      "line": 1499,
       "route": "/wireguard/<profile>",
       "method": "GET",
       "handler": "wireguard_page",
@@ -938,7 +949,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1447,
+      "line": 1510,
       "route": "/amnezia/<profile>/<action>",
       "method": "POST",
       "handler": "wireguard_save",
@@ -963,7 +974,7 @@
     },
     {
       "source": "src/web.py",
-      "line": 1447,
+      "line": 1511,
       "route": "/wireguard/<profile>/<action>",
       "method": "POST",
       "handler": "wireguard_save",
@@ -988,7 +999,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 18,
+      "line": 17,
       "route": "/devices/incoming",
       "method": "GET",
       "handler": "incoming_page",
@@ -999,7 +1010,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 24,
+      "line": 22,
       "route": "/devices/incoming/new",
       "method": "GET",
       "handler": "incoming_edit",
@@ -1010,7 +1021,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 24,
+      "line": 23,
       "route": "/devices/incoming/<identifier>/edit",
       "method": "GET",
       "handler": "incoming_edit",
@@ -1021,7 +1032,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 40,
+      "line": 39,
       "route": "/devices/incoming/save",
       "method": "POST",
       "handler": "incoming_save",
@@ -1032,7 +1043,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 57,
+      "line": 56,
       "route": "/devices/incoming/<identifier>/delete",
       "method": "POST",
       "handler": "incoming_delete",
@@ -1043,7 +1054,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 66,
+      "line": 65,
       "route": "/devices/incoming/<identifier>/import",
       "method": "POST",
       "handler": "incoming_import",
@@ -1054,7 +1065,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 91,
+      "line": 90,
       "route": "/devices/incoming/<identifier>/import-client",
       "method": "POST",
       "handler": "incoming_import_client",
@@ -1065,7 +1076,7 @@
     },
     {
       "source": "src/incoming_web.py",
-      "line": 111,
+      "line": 110,
       "route": "/devices/incoming/<identifier>/export",
       "method": "POST",
       "handler": "incoming_export",
@@ -1076,7 +1087,7 @@
     },
     {
       "source": "src/recovery_web.py",
-      "line": 19,
+      "line": 18,
       "route": "/backups/trust/export",
       "method": "POST",
       "handler": "backup_trust_export",
@@ -1087,7 +1098,7 @@
     },
     {
       "source": "src/recovery_web.py",
-      "line": 26,
+      "line": 25,
       "route": "/backups/<value>/restore/status",
       "method": "GET",
       "handler": "backup_restore_status",
@@ -1098,7 +1109,7 @@
     },
     {
       "source": "src/recovery_web.py",
-      "line": 33,
+      "line": 32,
       "route": "/backups/restore/<job_id>",
       "method": "GET",
       "handler": "backup_restore_page",
@@ -1109,7 +1120,7 @@
     },
     {
       "source": "src/recovery_web.py",
-      "line": 49,
+      "line": 48,
       "route": "/backups/recovery/help",
       "method": "GET",
       "handler": "recovery_runbook",
@@ -1120,7 +1131,7 @@
     },
     {
       "source": "src/recovery_web.py",
-      "line": 53,
+      "line": 52,
       "route": "/backups/<value>/restore/<action>",
       "method": "POST",
       "handler": "backup_restore_action",
@@ -1136,7 +1147,7 @@
     },
     {
       "source": "src/recovery_rescue_web.py",
-      "line": 136,
+      "line": 135,
       "route": "/recovery/login",
       "method": "ROUTE",
       "handler": "recovery_login",
@@ -1147,7 +1158,7 @@
     },
     {
       "source": "src/recovery_rescue_web.py",
-      "line": 164,
+      "line": 163,
       "route": "/recovery/access-check",
       "method": "GET",
       "handler": "recovery_access_check",
@@ -1158,7 +1169,7 @@
     },
     {
       "source": "src/recovery_rescue_web.py",
-      "line": 168,
+      "line": 167,
       "route": "/recovery/<job>",
       "method": "GET",
       "handler": "recovery_state",
@@ -1169,7 +1180,7 @@
     },
     {
       "source": "src/recovery_rescue_web.py",
-      "line": 175,
+      "line": 174,
       "route": "/recovery/<job>/<action>",
       "method": "POST",
       "handler": "recovery_action",
@@ -1184,13 +1195,13 @@
     }
   ],
   "source_sha256": {
-    "src/web.py": "4070428da74a0691299c170067fc74e76d6abebffe62ea159ec7a8454a1715c2",
+    "src/web.py": "9f95d074790f5a81e3bf10b9f041b41df045a84a611b4b2fe9dd320d783eb31c",
     "src/incoming_web.py": "509a40b6057bda1776ae78cc5f7cc986741d4d3cd0a5dc3bbf4a773f83a42229",
     "src/recovery_web.py": "bc5cf4632f958397bfcefb93385ca33f285a7a7e1e352227f7434052895c7d71",
     "src/recovery_rescue_web.py": "3c7226c2888048b8b03d2eda29796873c1b63e2c20a90a3dbef8be64adb6bd1b"
   },
   "editorial_audit": {
-    "scope": "All 100 registered route declarations, 71 action entries including route aliases, navigation pages and protocol-specific scenarios",
+    "scope": "Current mapping: 101 route declarations. Independent newcomer review below describes the earlier documentation baseline.",
     "limitations": [
       "Source-based instructions; not a claim of physical gateway or protocol interoperability acceptance",
       "Existing router templates without registered handlers are explicitly marked unavailable",

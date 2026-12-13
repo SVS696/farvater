@@ -8,6 +8,7 @@
 | `POST /logout` | `logout` | [panel-rules-dns.md](../panel-rules-dns.md) |
 | `GET /` | `index` | [panel-rules-dns.md](../panel-rules-dns.md) |
 | `GET /<name>` | `page` | [panel-rules-dns.md](../panel-rules-dns.md) |
+| `GET /ui/operation` | `ui_operation` | [panel-rules-dns.md](../panel-rules-dns.md#настройки-панели) |
 | `GET /server/access` | `server_access` | [remote-access.md](../remote-access.md) |
 | `POST /server/access` | `server_access_save` | [remote-access.md](../remote-access.md) |
 | `POST /backups/create` | `backup_create` | [panel-backups.md](../panel-backups.md) |

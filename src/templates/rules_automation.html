@@ -1,11 +1,12 @@
 {% from 'components.html' import hidden,button,status with context %}
 
-<h2>Текущий выбор выхода</h2>
+<h2>Текущий выбор выхода</h2><p class="muted">Выбор получен от ядра. Названия профилей — из черновика; при расхождении версий сверяйте идентификаторы.</p>
 <p>Эти настройки сразу меняют выбор выхода в сетевом ядре и могут повлиять на подключённые устройства. Ручное закрепление сохраняется при отказе канала и перезапуске службы.</p>
-{% if routing_error %}{{ status('Нет достоверного состояния',routing_error,'unknown') }}
+{% if routing_error %}{{ status('Нет достоверного состояния',routing_error,'fallback') }}
 {% elif routing and routing.queues %}
 <p>Данные сервера: {{ routing.observed_at|utc_time }}. Автоматика {{ 'включена' if routing.preferences.enabled else 'выключена' }}.</p>
-{% if routing.runtime.checked_at %}<p>Последняя проверка управления: {{ routing.runtime.checked_at|utc_time }}.</p>{% endif %}
+{% if routing.runtime.checked_at %}<p>Последнее успешное решение: {{ routing.runtime.checked_at|utc_time }}.</p>{% endif %}
+{% if routing.runtime.error and routing.runtime.attempted_at %}<p>Последняя попытка: {{ routing.runtime.attempted_at|utc_time }}.</p>{% endif %}
 {% if not routing.controller_fresh %}<p>Контроллер ещё не подтвердил актуальное состояние этих настроек. Обновите страницу; если состояние не обновляется, проверьте службу управления.</p>{% endif %}
 {% if routing.runtime.error %}{{ status('Управление приостановлено',routing.runtime.error,'blocked') }}{% endif %}
 <form class="form" method="post" action="{{ url_for('routing_save') }}">{{ hidden(revision) }}
@@ -16,11 +17,13 @@
 <input type="hidden" name="queue" value="{{ queue }}">
 <label>{{ queue_labels.get(queue,queue) }}<select name="pin">
 <option value="auto" {% if not routing.preferences.pins.get(queue) %}selected{% endif %}>Без закрепления · по режиму автоматики</option>
-{% for pair in pairs %}<option value="{{ pair.id }}" {% if routing.preferences.pins.get(queue)==pair.id %}selected{% endif %}>Закрепить: {{ pair.exit }} / {{ pair.dns }}</option>{% endfor %}</select></label>
-<p>Сейчас: {% for pair in pairs if pair.index==routing.selection.get(queue) %}{{ pair.exit }} / {{ pair.dns }}{% endfor %}.</p>
+{% set pinned=routing.preferences.pins.get(queue) %}
+{% if pinned and pinned not in pairs|map(attribute='id')|list %}<option value="{{ pinned }}" selected>Прежняя пара удалена · закрепление сохранено</option>{% endif %}
+{% for pair in pairs %}<option value="{{ pair.id }}" {% if routing.preferences.pins.get(queue)==pair.id %}selected{% endif %}>Закрепить: {{ policy.exits.get(pair.exit,{}).get('name',pair.exit) }} / {{ policy.dns.get(pair.dns,{}).get('name',pair.dns) }}{% if operation.state!='same' %} [{{ pair.exit }} / {{ pair.dns }}]{% endif %}</option>{% endfor %}</select></label>
+<p>Сейчас: {% for pair in pairs if pair.index==routing.selection.get(queue) %}{{ policy.exits.get(pair.exit,{}).get('name',pair.exit) }} / {{ policy.dns.get(pair.dns,{}).get('name',pair.dns) }}{% if operation.state!='same' %} [{{ pair.exit }} / {{ pair.dns }}]{% endif %}{% endfor %}.</p>
 {% if routing.preferences.pins.get(queue) and routing.preferences.pins[queue] not in pairs|map(attribute='id')|list %}<p>Прежняя закреплённая пара удалена. Выберите новое закрепление или явно снимите его.</p>{% endif %}
 {% if routing.runtime.reasons %}<p>{{ routing.runtime.reasons.get(queue,'') }}</p>{% endif %}
-{% if routing.counters.get(queue) %}{% for pair in pairs %}{% set health=routing.counters[queue].health.get(pair.id) %}{% if health %}<p>{{ pair.exit }} / {{ pair.dns }}: отказов подряд — {{ health.failures }}{% if health.healthy_since is not none %}; исправные проверки с {{ health.healthy_since|utc_time }}{% endif %}.</p>{% endif %}{% endfor %}{% endif %}
+{% if routing.counters.get(queue) %}{% for pair in pairs %}{% set health=routing.counters[queue].health.get(pair.id) %}{% if health %}<p>{{ policy.exits.get(pair.exit,{}).get('name',pair.exit) }} / {{ policy.dns.get(pair.dns,{}).get('name',pair.dns) }}{% if operation.state!='same' %} [{{ pair.exit }} / {{ pair.dns }}]{% endif %}: отказов подряд — {{ health.failures }}{% if health.healthy_since is not none %}; исправные проверки с {{ health.healthy_since|utc_time }}{% endif %}.</p>{% endif %}{% endfor %}{% endif %}
 {% endfor %}
 <p>Без закрепления и с выключенной автоматикой сохраняется текущая пара. Закреплённая неисправная пара не заменяется автоматически.</p>
 {{ button('Обновить активный выбор') }}</form>
@@ -31,7 +34,7 @@
 <form class="form" method="post" action="{{ url_for('failover_timing') }}">{{ hidden(revision) }}
 <div class="columns"><label>Неудачных проверок подряд<input name="failures" type="number" min="1" max="20" value="{{ policy.failover.failures }}" required></label><label>Стабильная работа перед возвратом, секунд<input name="recovery" type="number" min="0" max="3600" value="{{ policy.failover.recovery_seconds }}" required></label></div>
 {{ button('Сохранить пороги в черновике') }}</form>
-<details><summary>Проверки резервных пар</summary>
+<details id="queue-checks"><summary>Проверки резервных пар</summary>
 <p>Задайте тестовые адреса для каждой очереди. После применения проверочные входы используют DNS и выход каждой пары отдельно от текущего режима. Автоматическое переключение включается отдельно в блоке активного выбора выше.</p>
 <p>Можно проверять до восьми пар суммарно. Независимые проверки пар с FakeIP пока недоступны.</p>
 {% for key,label in probe_queues.items() %}{% set target=policy.get('health_probes',{}).get(key,{}) %}

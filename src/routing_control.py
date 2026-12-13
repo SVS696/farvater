@@ -76,7 +76,8 @@ def view(root,config,manifest,state,prefs,mode):
     if not isinstance(decision,dict):decision={}
     epoch=decision.get('epoch',{})
     if not isinstance(epoch,dict):epoch={}
-    bound=(epoch.get('config')==manifest['config_sha256'] and epoch.get('transaction')==state['id'] and epoch.get('preferences')==prefs['revision'])
+    boot=boot_id()
+    bound=(epoch.get('config')==manifest['config_sha256'] and epoch.get('transaction')==state['id'] and epoch.get('preferences')==prefs['revision'] and epoch.get('boot')==boot)
     counters=decision.get('queues',{}) if bound else {}
     if not isinstance(counters,dict):counters={}
     try:events=read_json(root/'routing-events.json',[])
@@ -85,7 +86,7 @@ def view(root,config,manifest,state,prefs,mode):
     events=[{'at':e['at'],'reasons':e['reasons']} for e in events[-10:]
             if isinstance(e,dict) and type(e.get('at')) in (int,float) and isinstance(e.get('reasons'),dict)
             and all(isinstance(v,str) for v in e['reasons'].values())]
-    return {'config_sha256':manifest['config_sha256'],'transaction_id':state['id'],
+    return {'config_sha256':manifest['config_sha256'],'transaction_id':state['id'],'boot_id':boot,
             'preferences':prefs,'mode':mode['name'],'selection':mode['selection'],'queues':choices(manifest),
             'coverage_complete':{p['id'] for q in choices(manifest).values() for p in q}=={p['id'] for p in manifest.get('probes',[])},
             'runtime':{k:runtime[k] for k in ('checked_at','reasons','changed_at','error','observed_mode') if k in runtime},

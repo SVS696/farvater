@@ -22,7 +22,10 @@ from datetime import datetime, timezone
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for, send_file
 from werkzeug.security import check_password_hash
 
-from policy import explain, validate_policy
+from policy import validate_policy
+from route_inspector import inspect_route
+from workspace_view import (operation_summary, bind_probe_snapshot, route_rows,
+                            policy_hash, read_reference, confirmed_policy, rule_changes)
 from safe_apply import atomic_write
 from dns_form import DNS_TYPES, parse_dns, hosts_text
 from tunnel_form import OUTBOUND_TYPES, SS_METHODS, parse_outbound, external_connection
@@ -37,8 +40,9 @@ from adguard_adapter import settings as filter_settings,list_id
 from policy_sections import section_hashes, changed_section_labels
 
 
-NAV = [('overview','Обзор'),('health','Мониторинг'),('rules','Правила'),('tunnels','Подключения'),('dns','DNS и фильтрация'),
-       ('lan','Устройства'),('changes','Изменения'),('backups','Резервные копии'),('help','Помощь')]
+NAV = [('overview','Обзор'),('rules','Правила и маршруты'),('tunnels','Подключения'),
+       ('dns','DNS и фильтрация'),('lan','Устройства и сети'),('health','Мониторинг'),
+       ('changes','Изменения'),('backups','Резервные копии'),('settings','Настройки'),('help','Помощь')]
 TITLES = dict(NAV)
 TITLES['filtering'] = 'Фильтрация AdGuard'
 TITLES['overview'] = 'Обзор'
@@ -94,6 +98,26 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
                       PERMANENT_SESSION_LIFETIME=3600,SESSION_COOKIE_SECURE=secure_cookie,
                       TRUSTED_HOSTS=list(trusted_hosts or ('127.0.0.1','localhost')))
     store=DraftStore(directory)
+    known_rules=read_reference(directory)
+
+    def read_routing():
+        if candidate is None:
+            return None, None
+        for delay in (0, .12, .25):
+            if delay:
+                time.sleep(delay)
+            try:
+                snapshot=candidate.call('routing-status')
+                if not isinstance(snapshot,dict) or not all(isinstance(snapshot.get(key),dict)
+                        for key in ('queues','selection','runtime','preferences','counters')):
+                    return None, 'Не удалось прочитать состояние маршрутов. Обновите страницу.'
+                return snapshot, None
+            except RemoteError as error:
+                reason=str(error)
+                if 'Управление резервированием занято' not in reason:
+                    break
+        return None, reason
+
     attempts={};global_failures=[];attempt_lock=threading.Lock()
     from domain_document import text_for,parse as parse_domain_document
     from ui_view import SCOPE_LABELS, protocol_label, dns_summary, accepted_drill
@@ -188,6 +212,7 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
 
     @app.get('/<name>')
     def page(name):
+        nonlocal known_rules
         if name=='failover':return redirect(url_for('page',name='rules')+'#rule-automation')
         if name not in TITLES:abort(404)
         if name=='backups':
@@ -198,13 +223,38 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
                 except RemoteError as exception:error=str(exception)
             return render_template('backups.html',name=name,title=TITLES[name],view=view,error=error,new_id=uuid.uuid4().hex,upload_id=uuid.uuid4().hex)
         policy,revision=store.read();issues=validate_policy(policy)
-        answer=None
-        if name=='rules' and request.args.get('domain'):
-            try:
-                port=request.args.get('port','').strip()
-                answer=explain(policy,request.args['domain'],request.args.get('source'),
-                               network=request.args.get('network') or None,port=int(port) if port else None)
-            except ValueError as error:flash(str(error),'error')
+        if name=='settings':
+            return render_template('settings.html',name=name,title=TITLES[name],policy=policy,
+                                   revision=revision,candidate_enabled=candidate is not None)
+        candidate_state=None;candidate_error=None
+        routing_state=None;routing_error=None
+        inspector=None
+        draft_policy_sha256=policy_hash(policy)
+        if name in ('overview','rules','health') and not app.config.get('FARVATER_LOCAL_NODE'):
+            routing_state,routing_error=read_routing()
+        # A retained accepted route must never be treated as the current
+        # operation journal. Read status afresh. For plain navigation the
+        # operation bar reads it asynchronously without delaying the page.
+        needs_status=name=='changes' or (name in ('overview','rules') and 'domain' in request.args)
+        if needs_status and candidate is not None:
+            try:candidate_state=candidate.call('status')
+            except RemoteError as error:candidate_error=str(error)
+        confirmed=None
+        if candidate_state and name in ('overview','rules','changes'):
+            if (candidate_state.get('integrity') and candidate_state.get('journal_ok',True)
+                    and candidate_state.get('policy_sha256')==draft_policy_sha256
+                    and candidate_state.get('transaction',{}).get('status') in ('confirmed','rolled_back')):
+                # Retain only the last verified list in memory, never the credentials of exits.
+                known_rules=policy['profiles']
+            else:
+                confirmed=confirmed_policy(policy,candidate_state,known_rules)
+        if name in ('overview','rules'):
+            inspector=inspect_route(policy, request.args, routing_state, candidate_state, draft_policy_sha256)
+            if confirmed is not None and inspector.get('answer') and not inspector.get('external'):
+                inspector['confirmed']=inspect_route(confirmed,request.args,routing_state,candidate_state,
+                                                      candidate_state['policy_sha256'])
+        operation=(operation_summary(candidate_state,draft_policy_sha256) if needs_status
+                   else {'state':'loading' if candidate is not None else 'offline'})
         if name in ('health','overview'):
             from monitor_view import read_view, arrange, group_cards, EXTERNAL_KINDS
             excluded=set();editable_ids=set();metadata_error=None
@@ -215,11 +265,23 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
                     editable_ids={c['id'] for c in definitions['checks']}-excluded
                 except RemoteError as error:metadata_error=str(error)
             health=present_snapshot(directory/'health.json',excluded_ids=excluded)
+            bind_probe_snapshot(health,routing_state)
             if name=='overview':
-                return render_template('overview.html',name=name,title=TITLES[name],policy=policy,health=health,issues=issues,metadata_error=metadata_error)
+                return render_template('overview.html',name=name,title=TITLES[name],policy=policy,health=health,
+                    issues=issues,metadata_error=metadata_error,inspector=inspector,routing=routing_state,
+                    routing_error=routing_error,operation=operation)
+
             view,_=read_view(directory)
             visible=arrange(health['checks'],view,visible_only=True)
-            return render_template('health.html',name=name,title=TITLES[name],health=health,visible_checks=visible,check_groups=group_cards(visible),
+            revealed_check=None
+            requested=request.args.get('check','')
+            if requested and requested not in {row['id'] for row in visible}:
+                focused=next((row for row in arrange(health['checks'],view,visible_only=False) if row['id']==requested),None)
+                if focused is not None:
+                    visible.append(focused)
+                    revealed_check=requested
+            return render_template('health.html',name=name,title=TITLES[name],health=health,operation=operation,visible_checks=visible,check_groups=group_cards(visible),
+                revealed_check=revealed_check,
                 hidden_count=len(health['checks'])-len(visible),metadata_error=metadata_error,editable_ids=editable_ids,
                 monitor_enabled=candidate is not None,max_age=MAX_AGE,transport=transport_message(directory/'health-transport.json')
                 if os.environ.get('OKOPY_HEALTH_SOURCE') in ('ssh','local') else 'Приём снимков выключен. Подключите сборщик мониторинга.')
@@ -230,15 +292,6 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
         if name=='filtering':
             return render_template('filtering.html',name=name,title='Фильтрация AdGuard',
                 filtering=filter_settings(policy),revision=revision)
-        candidate_state=None;candidate_error=None
-        if name=='changes' and candidate is not None:
-            try:candidate_state=candidate.call('status')
-            except RemoteError as error:candidate_error=str(error)
-        routing_state=None;routing_error=None
-        if name=='rules' and candidate is not None:
-            try:routing_state=candidate.call('routing-status')
-            except RemoteError as error:routing_error=str(error)
-        draft_policy_sha256=hashlib.sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()
         section_delta=None
         if name=='changes' and candidate_state and candidate_state.get('integrity'):
             section_delta=([] if candidate_state.get('policy_sha256')==draft_policy_sha256
@@ -246,11 +299,24 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
             if candidate_state.get('policy_sha256')!=draft_policy_sha256 and section_delta==[]:
                 section_delta=None
         return render_template('panel.html',name=name,title=TITLES[name],policy=policy,
-                               revision=revision,issues=issues,answer=answer,
+                               revision=revision,issues=issues,inspector=inspector,operation=operation,
+                               rule_rows=route_rows(policy,routing_state) if name=='rules' else {},
                                candidate_enabled=candidate is not None,candidate=candidate_state,candidate_error=candidate_error,
                                routing=routing_state,routing_error=routing_error,queue_labels={'default':'Весь остальной трафик',**{'rule:'+p['id']:p['name'] for p in policy['profiles']}},
                                probe_queues={**probe_queue_labels(policy),**{key:'Удалённая очередь: '+key for key in policy.get('health_probes',{}) if key not in probe_queue_labels(policy)}},
-                               draft_policy_sha256=draft_policy_sha256,section_delta=section_delta)
+                               draft_policy_sha256=draft_policy_sha256,section_delta=section_delta,
+                               rule_delta=rule_changes(confirmed,policy) if name=='changes' else [])
+
+    @app.get('/ui/operation')
+    def ui_operation():
+        # One authenticated, read-only snapshot for pages without their own status.
+        if candidate is None:return {'state':'offline'}
+        try:
+            state=candidate.call('status')
+            policy,_=store.read()
+        except (RemoteError,OSError,ValueError):
+            return {'state':'unknown'},503
+        return operation_summary(state,policy_hash(policy))
 
     @app.get('/server/access')
     def server_access():
@@ -590,8 +656,7 @@ def create_app(directory: Path, candidate=None, router_monitor=None, *, trusted_
         policy,_=store.read();routing=None;error=None
         if candidate is None:error='Сетевое ядро не подключено.'
         else:
-            try:routing=candidate.call('routing-status')
-            except RemoteError as failure:error=str(failure)
+            routing,error=read_routing()
         labels={'default':'Весь остальной трафик',**{'rule:'+p['id']:p['name'] for p in policy['profiles']}}
         queue=request.args.get('queue','')
         return render_template('routing_history.html',name='health',title='Журнал переключений',

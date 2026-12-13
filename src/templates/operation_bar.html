@@ -1,0 +1,8 @@
+{% if name|default('') != 'changes' %}
+{% set state = operation.state if operation is defined else 'loading' %}
+<aside class="operation-strip" data-operation="{{ state }}" data-status-url="{{ url_for('ui_operation') }}" role="status" {% if state in ('same','offline') %}hidden{% endif %}>
+  <span data-operation-text>{% if state=='loading' %}Проверить состояние операции можно в разделе «Изменения».{% elif state=='draft' %}Черновик отличается от действующей политики.{% elif state=='pending' %}Настройки действуют временно. Проверьте доступ и подтвердите или верните их.{% elif state=='prepared' %}Подготовка не завершена. Проверьте операцию.{% elif state=='rollback_failed' %}Не удалось вернуть предыдущие настройки.{% else %}Не удалось подтвердить состояние политики.{% endif %}</span>
+  <a href="{{ url_for('page',name='changes') }}">Перейти к изменениям →</a>
+</aside>
+{% endif %}
+<script src="{{ url_for('static',filename='workspace.js') }}" defer></script>

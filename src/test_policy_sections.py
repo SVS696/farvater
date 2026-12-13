@@ -35,7 +35,7 @@ class ChangesScreenTests(unittest.TestCase):
         html = self.client.get('/changes').text
         self.assertIn('Изменений нет', html)
         self.assertIn('Повторное применение без изменений', html)
-        self.assertNotIn('>Применить настройки</button>', html)
+        self.assertNotIn('>Временно применить на 120 с</button>', html)
         self.state['transaction']['status'] = 'pending'
         html = self.client.get('/changes').text
         self.assertIn('временно применённым пакетом', html)
@@ -44,9 +44,9 @@ class ChangesScreenTests(unittest.TestCase):
         policy['dns']['isp']['name'] = 'Changed DNS'
         (self.root / 'policy.json').write_text(json.dumps(policy))
         html = self.client.get('/changes').text
-        self.assertIn('Изменены разделы:', html)
+        self.assertIn('Что изменится', html)
         self.assertIn('DNS-профили', html)
-        self.assertIn('>Применить настройки</button>', html)
+        self.assertIn('>Временно применить на 120 с</button>', html)
         self.state.pop('policy_section_sha256')
         html = self.client.get('/changes').text
         self.assertIn('Состав изменений не подтверждён', html)

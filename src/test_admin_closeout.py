@@ -138,9 +138,10 @@ class NavigationTests(unittest.TestCase):
     tearDown = test_web.WebTests.tearDown
     login = test_web.WebTests.login
 
-    def test_nine_sections_and_native_subpages_keep_urls(self):
+    def test_ten_sections_and_native_subpages_keep_urls(self):
         self.login()
         for url, parent, child in [
+            ('/settings', '/settings', 'Оформление и доступ'),
             ('/dns', '/dns', 'DNS-профили'),
             ('/filtering', '/dns', 'Фильтрация'),
             ('/devices', '/devices', 'Клиенты VPN'),
@@ -150,7 +151,7 @@ class NavigationTests(unittest.TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 nav = response.text.split('id="panel-navigation"', 1)[1].split('</nav>', 1)[0]
-                self.assertEqual(nav.count('<a href='), 9)
+                self.assertEqual(nav.count('<a href='), 10)
                 self.assertIn('href="' + parent + '" aria-current="page"', nav)
                 self.assertIn(child, response.text)
         self.assertIn('href="/filtering" aria-current="page"', self.client.get('/filtering').text)

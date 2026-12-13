@@ -306,3 +306,118 @@ document.addEventListener('DOMContentLoaded', () => {
     refresh();
   });
 });
+
+// Poll only the pending operation. Never repeat a write.
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.querySelector('[data-candidate-state][data-state="pending"]');
+  if (!container) return;
+  const initialTxId = container.dataset.transactionId || '';
+  const initialState = container.dataset.state || '';
+  const remainingEl = container.querySelector('[data-pending-remaining]');
+  const pollStatus = container.querySelector('[data-pending-poll-status]');
+  const POLL_MS = 5000;
+  const MAX_POLLS = 60;
+  const MAX_ERRORS = 3;
+  let baselineSeconds = remainingEl ? Number(remainingEl.dataset.initialRemaining) : NaN;
+  let baselineMono = performance.now();
+  let stopped = false;
+  let polls = 0;
+  let errors = 0;
+  let pollTimer = null;
+  let tickTimer = null;
+  let controller = null;
+
+  function showPollStatus(text) {
+    if (!pollStatus) return;
+    pollStatus.textContent = text;
+    pollStatus.hidden = !text;
+  }
+
+  function stopAll() {
+    stopped = true;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    if (controller) { controller.abort(); controller = null; }
+    if (remainingEl) remainingEl.textContent = 'автопроверка остановлена; срок подтверждения указан выше';
+  }
+
+  function updateCountdown() {
+    if (!remainingEl || !Number.isFinite(baselineSeconds)) return;
+    const elapsed = (performance.now() - baselineMono) / 1000;
+    const left = Math.max(0, Math.ceil(baselineSeconds - elapsed));
+    remainingEl.textContent = left > 0
+      ? 'осталось ' + left + ' с'
+      : 'срок истёк — ожидаем подтверждение статуса от сервера';
+  }
+
+  async function pollOnce() {
+    if (stopped || document.hidden || controller) return;
+    if (polls >= MAX_POLLS) {
+      stopAll();
+      showPollStatus('Автопроверка остановлена. Нажмите «Обновить состояние» для проверки.');
+      return;
+    }
+    polls += 1;
+    const requestController = new AbortController();
+    controller = requestController;
+    const timeout = setTimeout(() => requestController.abort(), 8000);
+    try {
+      const response = await fetch(location.pathname, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: requestController.signal,
+      });
+      if (stopped) return;
+      if (response.redirected || response.status === 401 || response.status === 403) {
+        stopAll();
+        showPollStatus('Сессия завершилась или требуется вход. Войдите в панель и обновите страницу вручную.');
+        return;
+      }
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const next = doc.querySelector('[data-candidate-state]');
+      if (!next) throw new Error('missing state');
+      const nextState = next.dataset.state || '';
+      const nextTxId = next.dataset.transactionId || '';
+      if (!nextTxId || !nextState || nextState === 'error' || nextState === 'unknown') throw new Error('unconfirmed state');
+      errors = 0;
+      showPollStatus('');
+      if (nextState !== initialState || nextTxId !== initialTxId) {
+        stopAll();
+        location.replace(location.href);
+        return;
+      }
+      const nextRemaining = next.querySelector('[data-pending-remaining]');
+      if (nextRemaining && nextRemaining.dataset.initialRemaining !== undefined) {
+        const parsed = Number(nextRemaining.dataset.initialRemaining);
+        if (Number.isFinite(parsed)) {
+          const now = performance.now();
+          const current = baselineSeconds - (now - baselineMono) / 1000;
+          baselineSeconds = Number.isFinite(current) ? Math.min(Math.max(0, current), parsed) : parsed;
+          baselineMono = now;
+          updateCountdown();
+        }
+      }
+    } catch (error) {
+      if (stopped) return;
+      errors += 1;
+      if (errors >= MAX_ERRORS) {
+        stopAll();
+        showPollStatus('Нет связи с панелью. Автопроверка остановлена; обновите страницу вручную.');
+      } else {
+        showPollStatus('Не удалось проверить статус на сервере; повторная попытка через 5 с.');
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (controller === requestController) controller = null;
+    }
+  }
+
+  document.addEventListener('submit', stopAll, true);
+  window.addEventListener('pagehide', stopAll);
+  updateCountdown();
+  tickTimer = setInterval(updateCountdown, 1000);
+  pollTimer = setInterval(pollOnce, POLL_MS);
+});

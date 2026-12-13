@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block heading %}
+<div>
+  <h1>{{ title }}</h1>
+  <p>Параметры маршрутов взяты из черновика. Рабочая сеть может использовать другую версию.</p>
+</div>
+<a class="button secondary small" href="{{ url_for('page',name='changes') }}">Проверить изменения</a>
+{% endblock %}
+{% block content %}
+{% set failover=policy.get('failover') or {} %}
+<section class="settings-panel">
+  <h2>Правила и маршруты</h2>
+  <div class="switch-track">
+    <div>
+      <strong>Проверки и автоматический резерв</strong>
+      {% if failover.get('failures') is not none and failover.get('recovery_seconds') is not none %}
+        <p>Неудачных проверок подряд: {{ failover.failures }}. Стабильная работа перед возвратом: {{ failover.recovery_seconds }} с.</p>
+      {% else %}
+        <p>Общие пороги не указаны в черновике.</p>
+      {% endif %}
+      <p>Пороги сохраняются в черновик. Ручной выбор выхода меняет маршрут сразу.</p>
+    </div>
+    <a class="button secondary small" href="{{ url_for('page',name='rules',_anchor='rule-automation') }}">Настроить резерв</a>
+  </div>
+  <div class="switch-track">
+    <div><strong>Основной выход и DNS</strong><p>Для трафика, который не подошёл под другие правила. Резервные пары задаются отдельно для каждого правила.</p></div>
+    <a class="button secondary small" href="{{ url_for('default_rule_form') }}">Последнее правило</a>
+  </div>
+  <div class="switch-track">
+    <div><strong>IPv4 и IPv6</strong><p>Выберите семейство адресов в нужном правиле. Допуск адресов WireGuard настраивается в разделе «Подключение сетей».</p></div>
+    <div class="actions">
+      <a class="button secondary small" href="{{ url_for('page',name='rules') }}">Правила</a>
+      <a class="button secondary small" href="{{ url_for('page',name='lan') }}">Сети</a>
+    </div>
+  </div>
+</section>
+<section class="settings-panel">
+  <h2>Оформление и доступ</h2>
+  <div class="switch-track">
+    <div><strong>Цветовая тема</strong><p>Применяется только в этом браузере и не входит в настройки сети.</p></div>
+    {{ theme_choice() }}
+    <noscript>Без JavaScript панель использует системную тему.</noscript>
+  </div>
+  {% if candidate_enabled %}
+    <div class="switch-track">
+      <div><strong>Мониторинг</strong><p>Скрытие карточки не выключает датчик. Изменённые параметры датчика действуют со следующей проверки.</p></div>
+      <a class="button secondary small" href="{{ url_for('monitor_settings') }}">Управление датчиками</a>
+    </div>
+  {% endif %}
+  <div class="switch-track">
+    <div><strong>Сетевое ядро</strong><p>{{ 'Проверьте, как панель подключается к сетевому ядру.' if candidate_enabled else 'Управление сетевым ядром не подключено.' }}</p></div>
+    <a class="button secondary small" href="{{ url_for('server_access') }}">Параметры доступа</a>
+  </div>
+</section>
+{% endblock %}

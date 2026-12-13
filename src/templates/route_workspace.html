@@ -1,0 +1,64 @@
+{% from 'components.html' import hidden,button with context %}
+<div class="split-title">
+  <p>Порядок важен: первым работает верхнее подходящее правило. Изменения списка сохраняются в черновик.</p>
+  {{ button('Добавить правило',url_for('rule_form')) }}
+</div>
+<nav class="sub-navigation" aria-label="Маршрутизация">
+  <a href="{{ url_for('page',name='rules') }}" aria-current="page">Правила</a>
+  <a href="#rule-automation">Автоматика и проверки</a>
+  <a href="{{ url_for('routing_history') }}">Журнал переключений</a>
+</nav>
+{% include 'route_inspector.html' %}
+<div class="split-title">
+  <div><h2>Очередь правил · {{ rule_rows|length }}</h2>
+  <p class="muted">Выход и DNS — из черновика. В колонке «Сейчас» показан выбор ядра по идентификатору очереди, а не результат проверки сайта.</p></div>
+  <label class="search-field"><span class="sr-only">Найти правило или домен</span><input type="search" data-list-search="routes-list" placeholder="Найти правило или домен…"></label>
+</div>
+{% if routing_error %}<p role="status" class="notice warning">Не удалось прочитать выбор ядра. Черновик доступен. <a href="#rule-automation">Подробнее</a></p>{% endif %}
+<p class="muted" data-order-hint hidden>Чтобы изменить порядок, сначала очистите поиск.</p>
+<form id="rule-order-form" method="post" action="{{ url_for('rule_reorder') }}">{{ hidden(revision) }}</form>
+<section id="routes-list" class="route-sheet" aria-label="Правила по приоритету">
+<div class="route-grid route-head" aria-hidden="true"><span>№</span><span>Правило и условия</span><span>Выход</span><span>DNS</span><span>Сейчас</span><span>Действия</span></div>
+<div class="rule-list" data-rule-order>
+{% for row in rule_rows %}
+{% set p=row.profile %}{% set edit_url=url_for('default_rule_form') if row.last else url_for('rule_form',identifier=p.id) %}
+<article class="route-grid route-record" data-search-row {% if row.last %}id="default-route" aria-label="Последнее правило"{% else %}data-rule-id="{{ p.id }}"{% endif %}>
+  <span class="route-number">{{ '%02d'|format(loop.index) }}
+  {% if not row.last %}<button type="button" class="drag-handle secondary small" draggable="true" data-drag-handle aria-label="Перетащить правило {{ p.name }}" title="Перетащить правило">⠿</button>{% endif %}</span>
+  <div class="route-condition"><a class="record-title" href="{{ edit_url }}">{{ p.name }}</a>
+  {% if row.last %}<p class="muted">Всегда последнее · для остальных запросов</p>
+  {% else %}
+    <p class="muted">{{ 'Выключено · ' if not p.get('enabled',True) }}{{ 'Только DNS' if p.get('dns_only') else {'public':'Обычный интернет','work':'Рабочие ресурсы','special':'Специальные ресурсы'}.get(p.kind,p.kind) }}</p>
+    <details class="rule-conditions">
+      <summary>Домены: {{ p.get('domains',[])|length }} · сети: {{ p.get('networks',[])|length }}</summary>
+      {% for group in p|domain_groups %}<details class="domain-group"><summary>{{ group.title or 'Домены' }} · {{ group.domains|length }}</summary><ul>{% for domain in group.domains %}<li>{{ domain }}</li>{% endfor %}</ul></details>{% endfor %}
+      {% for key,caption in [('networks','Назначения'),('source_networks','Устройства'),('exclude_domains','Исключения')] %}{% if p.get(key) %}<p>{{ caption }}: {{ p[key]|join(', ') }}</p>{% endif %}{% endfor %}
+    </details>
+  {% endif %}</div>
+  {% for field,items,label in [('exit',policy.exits,'Выход'),('dns',policy.dns,'DNS')] %}
+  <div class="route-part"><small>{{ label }}</small>
+    {% if field=='exit' and p.get('dns_only') %}По следующему правилу
+    {% else %}{{ items.get(p[field],{}).get('name',p[field]) }}
+    {% for pair in p.get('fallback_pairs',[]) %}<span class="route-reserve">Резерв {{ loop.index }}: {{ items.get(pair[field],{}).get('name',pair[field]) }}</span>{% endfor %}
+    {% endif %}</div>
+  {% endfor %}
+  <div class="route-part"><small>Сейчас</small>
+    {% if row.removed %}<strong class="route-warning">Закреплённая пара удалена</strong>
+    {% elif row.chosen %}<span>{{ row.chosen.exit }} / {{ row.chosen.dns }}</span>
+    {% else %}<span class="muted">{{ 'Нет отдельной очереди' if routing else 'Нет данных' }}</span>{% endif %}
+    {% if row.chosen or row.removed %}<a class="route-mode" href="#rule-automation">{{ 'Закреплено' if row.pinned else 'Автовыбор' if row.automatic else 'Удержание' }} →</a>{% endif %}
+  </div>
+  <div class="route-actions"><a href="{{ edit_url }}">Изменить</a>
+  {% if not row.last %}<form method="post" action="{{ url_for('rule_move',identifier=p.id) }}">{{ hidden(revision) }}
+    <button class="secondary small" name="direction" value="up" aria-label="Выше: {{ p.name }}" {% if loop.first %}disabled{% endif %}>↑</button>
+    <button class="secondary small" name="direction" value="down" aria-label="Ниже: {{ p.name }}" {% if loop.revindex==2 %}disabled{% endif %}>↓</button>
+  </form>{% endif %}</div>
+</article>{% endfor %}
+</div>
+<p class="empty-state" data-search-empty hidden>Совпадений нет. Измените запрос.</p>
+</section>
+<div class="split-title"><a href="#default-route">Последнее правило</a>{{ button('Проверить изменения',url_for('page',name='changes'),True) }}</div>
+<details id="rule-automation" class="automation-workspace" {% if routing_error or (routing and routing.get('runtime',{}).get('error')) %}open{% endif %}>
+  <summary>Автоматическое переключение · выбор пары и пороги</summary>
+  <div class="form">{% include 'rules_automation.html' %}</div>
+</details>

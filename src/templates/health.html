@@ -1,16 +1,18 @@
 {% extends 'base.html' %}{% from 'components.html' import status,button with context %}
 {% block head %}<meta http-equiv="refresh" content="30">{% endblock %}
 {% block content %}
-<div class="actions">{% if monitor_enabled %}{{ button('Управление датчиками',url_for('monitor_settings')) }}{% endif %}{{ button('Журнал переключений',url_for('routing_history'),True) }}{{ button('Обновить',url_for('page',name='health'),True) }}</div>
+<div class="actions"><a href="{{ url_for('page',name='rules') }}#queue-checks">Проверки резервных пар</a>{% if monitor_enabled %}{{ button('Управление датчиками',url_for('monitor_settings')) }}{% endif %}{{ button('Журнал переключений',url_for('routing_history'),True) }}{{ button('Обновить',url_for('page',name='health'),True) }}</div>
 {{ status(health.label,health.detail,health.style) }}
-{% if health.problems %}<div class="actions">{% for check in health.problems %}{% if check.id in visible_checks|map(attribute='id')|list %}<a href="#check-{{ check.id }}">{{ check.name }}</a>{% elif check.id in editable_ids %}<a href="{{ url_for('monitor_settings',identifier='server:'+check.id) }}">{{ check.name }} · скрыт</a>{% endif %}{% endfor %}</div>{% endif %}
+{% if health.problems %}<div class="actions problem-links">{% set visible_ids=visible_checks|map(attribute='id')|list %}{% for check in health.problems %}{% if check.id in visible_ids %}<a href="#check-{{ check.id }}">{{ check.name }}</a>{% else %}<a href="{{ url_for('page',name='health',check=check.id) }}#check-{{ check.id }}">{{ check.name }} · скрыт</a>{% endif %}{% endfor %}</div>{% endif %}
 {% if transport %}{{ status('Связь со сборщиком',transport,'fallback') }}{% endif %}
 {% if metadata_error %}{{ status('Настройки датчиков недоступны',metadata_error,'fallback') }}{% endif %}
 {% if health.generated_at %}<p class="muted">Обновлено {{ health.generated_at|utc_time }} · {{ health.age_seconds }} с назад. Страница обновляется каждые 30 секунд.</p>{% endif %}
 {% if hidden_count %}<p>Скрыто карточек: {{ hidden_count }}. Общее состояние учитывает и эти проверки. <a href="{{ url_for('monitor_settings') }}">Настроить видимость</a></p>{% endif %}
+{% set revealed_id=revealed_check|default(None) %}
 {% for group,checks in check_groups %}<section class="health-group"><h2>{{ group }}</h2><div class="health-dashboard">
 {% for check in checks %}<article id="check-{{ check.id }}" class="status {{ check.style }} health-card">
 <div class="health-heading"><strong>{{ check.name }}</strong><span class="health-badge {{ check.style }}">{{ check.label }}</span></div>
+{% if revealed_id and check.id==revealed_id %}<p class="muted">Карточка скрыта в настройках дашборда и временно показана по ссылке. <a href="{{ url_for('monitor_settings') }}">Настроить видимость</a></p>{% endif %}
 <p>{{ check.detail }}</p><p class="muted">{{ check.observed_at|utc_time }} · {{ check.age_seconds }} с назад · {{ check.duration_ms }} мс</p>
 {% if check.status=='stale' %}<p>Нет свежего измерения. Проверьте сборщик; прежний результат не подтверждает текущее состояние.</p>{% elif check.status!='up' %}<p>{{ check.action }}</p>{% endif %}
 {% if check.id in editable_ids %}<a href="{{ url_for('monitor_settings',identifier='server:'+check.id) }}">Настроить датчик</a>{% endif %}
