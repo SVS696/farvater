@@ -68,7 +68,16 @@ class RouterTransactionTests(unittest.TestCase):
         bb=self.root/'opt/bin/busybox'
         bb.write_text('#!/usr/bin/python3\nimport os,sys\nargs=sys.argv[1:]\nif args[0]=="start-stop-daemon" and "-O" in args:\n i=args.index("-O");del args[i:i+2]\nif args[0]=="fsync":\n fd=os.open(args[1],os.O_RDONLY);os.fsync(fd);os.close(fd);raise SystemExit(0)\nos.execv('+repr(shutil.which('busybox'))+',['+repr(shutil.which('busybox'))+']+args)\n')
         bb.chmod(0o700)
-        (self.root/'opt/libexec/timeout-coreutils').symlink_to(shutil.which('timeout'))
+        # A multicall coreutils binary dispatches on argv[0]. A symlink named
+        # timeout-coreutils can select the wrong applet on newer Ubuntu images.
+        # Invoke the real host timeout by its own name with the original flags.
+        timeout=self.root/'opt/libexec/timeout-coreutils'
+        timeout.write_text('#!/bin/sh\nexec timeout "$@"\n')
+        timeout.chmod(0o700)
+        trial=subprocess.run([str(ld),'--library-path',str(ld.parent),str(timeout),
+                              '--foreground','-k','1','3',str(ld),'--library-path',str(ld.parent),
+                              str(bb),'cmp','-s',str(ld),str(ld)],capture_output=True,timeout=6)
+        self.assertEqual(trial.returncode,0,trial.stderr.decode(errors='replace'))
         for p in [self.root/'ipv6-settings.sh',self.base/'ipv6-settings.sh']:p.write_bytes(compile_settings(SETTINGS))
         self.control=self.root/'ipv6-control.sh'
         self.control.write_text((Path(__file__).parent/'router/ipv6-control.sh').read_text().replace('/tmp/okopy-router-ipv6-edit',str(self.edit)).replace('/tmp/okopy-router-ipv6',str(self.root)).replace('/opt/okopy-router-ipv6',str(self.base)))
